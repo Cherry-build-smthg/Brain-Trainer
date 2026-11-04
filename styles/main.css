@@ -1,0 +1,252 @@
+/*
+  Brain Trainer - design system (v0.4.2 "Paper & Ink")
+
+  Rules:
+  1. WARM NEUTRAL FOUNDATION  Warm paper background, near-white cards. Almost no colour on normal screens.
+  2. INK OUTLINES             Interactive objects have a solid ink border and a small hard offset shadow.
+                              Pressing a button moves it into its shadow (tactile, "physical" feel).
+  3. FLAT COLOUR, USED ON PURPOSE  Each game owns ONE flat colour. It appears on the game's icon tile,
+                              its main button, selected options and progress fills. No gradients, no glows.
+  4. BOLD TYPE                Archivo (heavy grotesque) for headings and numbers, Inter for reading text,
+                              IBM Plex Mono for small labels and stats.
+  5. CALM -> BURST -> CALM    Normal play is quiet. Correct = small burst. Level / best = big celebration.
+
+  Game colours:
+    Number Recall  = Cobalt     Quick Maths    = Coral      Times Tables = Mustard
+    Pattern Recall = Teal       Memory + Maths = Violet     Focus Tap    = Grass   (future)
+
+  Fonts are bundled in assets/fonts (work offline). SIL Open Font License, see FONTS-LICENSE.txt.
+*/
+
+@font-face { font-family: "BT Archivo"; src: url("../assets/fonts/archivo.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "BT Inter"; src: url("../assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "BT Mono"; src: url("../assets/fonts/plexmono-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "BT Mono"; src: url("../assets/fonts/plexmono-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+
+:root {
+  /* ---------- Game colours (flat, same in both themes) ---------- */
+  --nr-1: #3B5BDB;  --nr-on: #FFFFFF;    /* Number Recall: Cobalt */
+  --qm-1: #F0694A;  --qm-on: #17150F;    /* Quick Maths: Coral */
+  --tt-1: #F4B731;  --tt-on: #17150F;    /* Times Tables: Mustard */
+  --pr-1: #1BA597;  --pr-on: #FFFFFF;    /* Pattern Recall: Teal (future) */
+  --mm-1: #7B61E0;  --mm-on: #FFFFFF;    /* Memory + Maths: Violet (future) */
+  --ft-1: #3FA94E;  --ft-on: #FFFFFF;    /* Focus Tap: Grass (future) */
+  /* kept for older markup */
+  --nr-2: var(--nr-1); --qm-2: var(--qm-1); --tt-2: var(--tt-1); --pr-2: var(--pr-1); --mm-2: var(--mm-1); --ft-2: var(--ft-1);
+
+  --gold: #F4B731;
+  --gold-deep: #C98A0B;
+  --ok-1: #23A05A; --ok-2: #23A05A;
+  --miss-1: #E5484D; --miss-2: #E5484D;
+
+  /* ---------- Typography ---------- */
+  --font: "BT Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, Arial, sans-serif;
+  --font-display: "BT Archivo", "Arial Black", "Segoe UI", system-ui, sans-serif;
+  --font-num: "BT Archivo", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "BT Mono", ui-monospace, "SF Mono", Consolas, monospace;
+
+  --t-hero: 2.05rem;
+  --t-title: 1.08rem;
+  --t-body: .95rem;
+  --t-small: .86rem;
+  --t-tiny: .68rem;
+
+  /* ---------- Shape, lines, shadows ---------- */
+  --r-xl: 10px;
+  --r-lg: 8px;
+  --r: 8px;
+  --r-sm: 6px;
+  --bw: 2.5px;                 /* outline width */
+  --off: 4px;                  /* hard shadow offset (cards, buttons) */
+  --off-sm: 3px;               /* hard shadow offset (small controls) */
+  --tabbar-h: 74px;
+  --app-w: 520px;
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+
+  /* Default accent (overridden inside each game) */
+  --g1: var(--nr-1); --g2: var(--nr-1); --g-on: var(--nr-on);
+}
+
+/* ---------- LIGHT theme (primary design) ---------- */
+:root,
+html[data-theme="light"] {
+  color-scheme: light;
+  --page: #E9E2D4;
+  --bg: #F5EFE4;               /* warm paper */
+  --surface: #FFFCF6;          /* card paper */
+  --surface-2: #F0E9DC;        /* recessed */
+  --surface-3: #E3DACB;
+  --glass: var(--surface);
+  --ink: #17150F;              /* outlines, shadows, main text, main button */
+  --ink-text: #FFFCF6;
+  --bd: #17150F;               /* outline colour */
+  --sh: #17150F;               /* hard shadow colour */
+  --text: #17150F;
+  --muted: #5B564C;
+  --faint: #8D8676;
+  --line: rgba(23, 21, 15, .14);
+  --edge: rgba(23, 21, 15, .14);
+  --edge-hi: rgba(23, 21, 15, .24);
+  --on-accent: #17150F;
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-lg: none;
+  --nav-bg: #F5EFE4;
+
+  --ok: #23A05A;  --ok-soft: #DDF1E4; --ok-ink: #17733F;
+  --miss: #E5484D; --miss-soft: #FBE1DF; --miss-ink: #B42328;
+  --warn-soft: #FCEFCC; --warn-ink: #6E4E00; --warn-line: #17150F;
+  --danger: #E5484D; --danger-ink: #B42328;
+}
+
+/* ---------- DARK theme (same language: charcoal paper, chalk lines) ---------- */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #11100D;
+  --bg: #1B1A16;
+  --surface: #25231E;
+  --surface-2: #2E2B25;
+  --surface-3: #3A362F;
+  --glass: var(--surface);
+  --ink: #F2EBDD;
+  --ink-text: #17150F;
+  --bd: #E9E1D1;
+  --sh: #000000;
+  --text: #F2EBDD;
+  --muted: #BDB4A3;
+  --faint: #8C8475;
+  --line: rgba(242, 235, 221, .14);
+  --edge: rgba(242, 235, 221, .14);
+  --edge-hi: rgba(242, 235, 221, .26);
+  --on-accent: #17150F;
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-lg: none;
+  --nav-bg: #1B1A16;
+
+  --ok: #3DBE72;  --ok-soft: rgba(61, 190, 114, .16); --ok-ink: #7DDBA2;
+  --miss: #F0646A; --miss-soft: rgba(240, 100, 106, .16); --miss-ink: #F7A2A5;
+  --warn-soft: rgba(244, 183, 49, .14); --warn-ink: #F7D27A; --warn-line: #E9E1D1;
+  --danger: #F0646A; --danger-ink: #F7A2A5;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--page);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+
+[hidden] { display: none !important; }
+
+/* The app is a phone-width column. On a desktop it sits in the middle. */
+.app {
+  max-width: var(--app-w);
+  margin: 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+@media (min-width: 600px) {
+  .app { border-left: var(--bw) solid var(--bd); border-right: var(--bw) solid var(--bd); }
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(18px + env(safe-area-inset-top)) 20px 6px;
+}
+
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-name { font-family: var(--font-display); font-weight: 900; font-size: 1rem; letter-spacing: .01em; text-transform: uppercase; }
+
+/* Logo: four ink-outlined tiles, one per game family */
+.brand-mark { width: 26px; height: 26px; flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.brand-mark i { display: block; border: 2px solid var(--bd); border-radius: 2px; }
+.brand-mark i:nth-child(1) { background: var(--nr-1); }
+.brand-mark i:nth-child(2) { background: var(--qm-1); }
+.brand-mark i:nth-child(3) { background: var(--tt-1); }
+.brand-mark i:nth-child(4) { background: var(--surface); }
+
+.version-pill {
+  font-family: var(--font-mono); font-weight: 500;
+  font-size: .66rem; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted);
+  background: transparent;
+  border: 1.5px solid var(--line);
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+.screen {
+  flex: 1;
+  padding: 12px 20px calc(var(--tabbar-h) + 34px + env(safe-area-inset-bottom));
+  outline: none;
+}
+
+/* While a game is being played, hide the header and bottom bar for focus. */
+.app.is-playing .topbar,
+.app.is-playing .tabbar { display: none; }
+.app.is-playing .screen { padding-top: calc(18px + env(safe-area-inset-top)); padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+
+/* ---------- Text hierarchy ---------- */
+h1, h2, h3, .display { font-family: var(--font-display); }
+h1 {
+  font-size: var(--t-hero); line-height: 1.02; margin: 6px 0 8px;
+  font-weight: 900; letter-spacing: -.01em; text-transform: uppercase;
+}
+h2 { font-size: 1rem; line-height: 1.25; margin: 28px 0 12px; font-weight: 800; letter-spacing: .01em; text-transform: uppercase; }
+p { margin: 0 0 10px; }
+.lead { font-size: 1rem; color: var(--muted); }
+.muted { color: var(--muted); }
+.small { font-size: var(--t-small); }
+.center { text-align: center; }
+.label {
+  font-family: var(--font-mono); font-size: var(--t-tiny); font-weight: 500;
+  letter-spacing: .1em; text-transform: uppercase;
+  color: var(--muted); margin: 0;
+}
+.ok-text { color: var(--ok-ink); font-weight: 600; }
+.warn-text { color: var(--danger-ink); font-weight: 600; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.grad-text { color: inherit; }
+
+/* Keyboard focus is always clearly visible */
+:focus-visible { outline: 3px dashed var(--text); outline-offset: 4px; border-radius: 2px; }
+.screen:focus-visible { outline: none; }
+
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Gentle entrance animations */
+.fade-in { animation: fadeIn .25s ease both; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.rise > * { animation: fadeIn .32s var(--ease-out) both; }
+.rise > *:nth-child(2) { animation-delay: .03s; }
+.rise > *:nth-child(3) { animation-delay: .06s; }
+.rise > *:nth-child(4) { animation-delay: .09s; }
+.rise > *:nth-child(5) { animation-delay: .12s; }
+.rise > *:nth-child(n+6) { animation-delay: .15s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; }
+}
