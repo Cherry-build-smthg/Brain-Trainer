@@ -1,4 +1,4 @@
-BRAIN TRAINER - GUIDE (v0.5)
+BRAIN TRAINER - GUIDE (v0.6)
 =====================================================
 
 WHAT THIS IS

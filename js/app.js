@@ -273,7 +273,7 @@ window.BT = window.BT || {};
 
   /* ---------- Facts used by several screens ---------- */
   function modeName(m) { return m === "reverse" ? "Reverse" : "Forward"; }
-  function runModeName(m) { return m === "open" ? "Endless" : "60 seconds"; }
+  function runModeName(m) { return m === "open" ? "Endless" : m === "full" ? "Full table" : "60 seconds"; }
 
   function streakInfo() {
     const days = {};
@@ -324,7 +324,7 @@ window.BT = window.BT || {};
       res = '<span class="res res-g">' + s.correctCount + ' right</span>';
       dot = "+";
     } else if (s.gameId === "times-tables") {
-      title = tableList(s.tables) + " · " + runModeName(s.mode);
+      title = tableList(s.tables) + " · " + runModeName(s.mode) + (s.mode === "full" ? " · " + U.formatSeconds(s.elapsedMs) : "");
       res = '<span class="res res-g">' + s.correctCount + ' right</span>';
       dot = "\u00D7";
     } else {

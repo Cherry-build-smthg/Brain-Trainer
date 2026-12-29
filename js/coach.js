@@ -38,6 +38,10 @@ window.BT = window.BT || {};
   };
 
   function timesTip(a, b) {
+    if (a === 1 || b === 1) {
+      const n = a === 1 ? b : a;
+      return { title: "The \u00D71 trick", sub: "The number stays the same", steps: [step("1 \u00D7 " + n + " = " + n)] };
+    }
     if (a >= 2 && a <= 12 && b >= 2 && b <= 12) {
       const t = EASY_ORDER.find(function (x) { return x === a || x === b; });
       const r = RECIPES[t](t === a ? b : a);

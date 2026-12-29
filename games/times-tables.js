@@ -8,6 +8,7 @@
       Division   56 ÷ 7 = ?
   - Play (endless, Skip allowed) is the main button. 60-second challenge is an extra.
   - v0.5: tables you miss or answer slowly are asked more often.
+  - v0.6: "Full table" type races one table x1 to x12 (screen lives in full-table.js).
   - Every table is tracked separately (attempts, right, wrong, skipped, time),
     so later versions can see e.g. that ×8 is slower than ×7.
     No labels like "strong" or "weak" are given yet.
@@ -30,7 +31,7 @@ BT.games = BT.games || {};
   const TYPE_LABEL = { std: "Standard", miss: "Missing number", div: "Division" };
   const TYPE_EXAMPLE = { std: "7 \u00D7 8", miss: "7 \u00D7 ? = 56", div: "56 \u00F7 7" };
 
-  const DEFAULTS = { lastMode: "countdown", selected: [6, 7, 8], types: ["std"], tables: {}, bests: {}, runs: 0, lastPlayedAt: null };
+  const DEFAULTS = { lastMode: "countdown", selected: [6, 7, 8], types: ["std"], tables: {}, bests: {}, full: false, fullTable: 2, fullBest: {}, runs: 0, lastPlayedAt: null };
 
   function load() {
     const s = BT.storage.getGame(GAME_ID, DEFAULTS);
@@ -39,6 +40,8 @@ BT.games = BT.games || {};
     if (!s.selected.length) s.selected = [6, 7, 8];
     s.types = (Array.isArray(s.types) ? s.types : []).filter(function (t) { return TYPES.indexOf(t) >= 0; });
     if (!s.types.length) s.types = ["std"];
+    s.full = s.full === true;
+    s.fullTable = TABLES.indexOf(Number(s.fullTable)) >= 0 ? Number(s.fullTable) : 2;
     return s;
   }
 
@@ -75,6 +78,8 @@ BT.games = BT.games || {};
     let mode = saved.lastMode;
     let selected = saved.selected.slice();
     let types = saved.types.slice();
+    let full = saved.full;
+    let fullTable = saved.fullTable;
     let runner = null;
     let timers = [];
     let destroyed = false;
@@ -85,7 +90,7 @@ BT.games = BT.games || {};
     function onKeyDown(e) { if (keyHandler && !destroyed) keyHandler(e); }
     document.addEventListener("keydown", onKeyDown);
     function stopRunner() { if (runner) { runner.destroy(); runner = null; } }
-    function persistChoice() { BT.storage.updateGame(GAME_ID, { lastMode: mode, selected: selected.slice(), types: types.slice() }); }
+    function persistChoice() { BT.storage.updateGame(GAME_ID, { lastMode: mode, selected: selected.slice(), types: types.slice(), full: full, fullTable: fullTable }); }
     function focusSel(sel) { const el = root.querySelector(sel); if (el && !el.disabled) el.focus(); }
 
     /* ======================= SETUP ======================= */
@@ -100,14 +105,16 @@ BT.games = BT.games || {};
 
       let tChips = "";
       TABLES.forEach(function (t) {
-        const on = selected.indexOf(t) >= 0;
+        const on = full ? t === fullTable : selected.indexOf(t) >= 0;
         tChips += '<button class="tchip" data-table="' + t + '" aria-pressed="' + on + '" aria-label="Times ' + t + '">\u00D7' + t + '</button>';
       });
       let typeChips = "";
       TYPES.forEach(function (t) {
-        const on = types.indexOf(t) >= 0;
+        const on = !full && types.indexOf(t) >= 0;
         typeChips += '<button class="tchip word" data-type="' + t + '" aria-pressed="' + on + '">' + TYPE_LABEL[t] + ' <span class="num" style="opacity:.75">' + TYPE_EXAMPLE[t] + '</span></button>';
       });
+      typeChips += '<button class="tchip word" data-full aria-pressed="' + full + '">Full table <span class="num" style="opacity:.75">\u00D71 to \u00D712</span></button>';
+      const fb = saved.fullBest[String(fullTable)];
 
       root.innerHTML =
         '<section class="game t-tt fade-in">' +
@@ -117,14 +124,21 @@ BT.games = BT.games || {};
             '<span class="game-badge" aria-hidden="true">' + I.times + '</span>' +
           '</div>' +
 
-          '<p class="field-label">Tables</p>' +
+          '<p class="field-label">' + (full ? "Pick one table" : "Tables") + '</p>' +
           '<div class="chips" role="group" aria-label="Tables">' + tChips + '</div>' +
-          '<div class="chip-actions"><button class="btn btn-secondary" data-act="all">Select all</button><button class="btn btn-ghost" data-act="clear">Clear</button></div>' +
+          (full ? "" : '<div class="chip-actions"><button class="btn btn-secondary" data-act="all">Select all</button><button class="btn btn-ghost" data-act="clear">Clear</button></div>') +
 
           '<p class="field-label">Question types</p>' +
           '<div class="chips" role="group" aria-label="Question types">' + typeChips + '</div>' +
 
-          '<div class="setup-hero">' +
+          (full
+            ? '<div class="setup-hero">' +
+                '<p class="sh-kicker">Race the clock</p><p class="sh-title">\u00D7' + fullTable + ' full table</p>' +
+                '<div class="sh-meta"><span>' + (fb ? "Best " + U.formatSeconds(fb.ms) : "No best time yet") + '</span></div>' +
+                '<button class="btn btn-white btn-big btn-block" data-act="race">' + I.play + 'Start</button>' +
+              '</div>' +
+              '<p class="hint">Answers are marked after number 12.<br>Get all 12 right to set a best time.</p>'
+            : '<div class="setup-hero">' +
             '<span class="sh-big" aria-hidden="true">\u00D7</span>' +
             '<div class="sh-row">' +
               '<div><p class="sh-kicker">' + "Keep going as long as you like" + '</p>' +
@@ -137,17 +151,21 @@ BT.games = BT.games || {};
             '<button class="btn btn-white btn-big btn-block" data-act="play"' + (selected.length ? "" : " disabled") + '>' + I.play + 'Play</button>' +
             '<button class="btn btn-secondary btn-block btn-timed" data-act="play60"' + (selected.length ? "" : " disabled") + '>' + I.timer + '60-second challenge</button>' +
           '</div>' +
-          '<p class="hint">Weak tables are asked more often.</p>' +
+          '<p class="hint">Weak tables are asked more often.</p>') +
         '</section>';
 
       root.querySelector('[data-act="back"]').addEventListener("click", function () { ctx.exit(); });
-      root.querySelector('[data-act="play"]').addEventListener("click", function () { mode = "open"; play(); });
-      root.querySelector('[data-act="play60"]').addEventListener("click", function () { mode = "countdown"; play(); });
-      root.querySelector('[data-act="all"]').addEventListener("click", function () { selected = TABLES.slice(); persistChoice(); renderSetup(); });
-      root.querySelector('[data-act="clear"]').addEventListener("click", function () { selected = []; renderSetup(); });
+      function on(sel, fn) { const b = root.querySelector(sel); if (b) b.addEventListener("click", fn); }
+      on('[data-act="play"]', function () { mode = "open"; play(); });
+      on('[data-act="play60"]', function () { mode = "countdown"; play(); });
+      on('[data-act="race"]', race);
+      on('[data-act="all"]', function () { selected = TABLES.slice(); persistChoice(); renderSetup(); });
+      on('[data-act="clear"]', function () { selected = []; renderSetup(); });
+      on('[data-full]', function () { full = true; persistChoice(); renderSetup(); focusSel('[data-full]'); });
       root.querySelectorAll("[data-table]").forEach(function (b) {
         b.addEventListener("click", function () {
           const t = Number(b.getAttribute("data-table"));
+          if (full) { fullTable = t; persistChoice(); renderSetup(); focusSel('[data-table="' + t + '"]'); return; }
           const i = selected.indexOf(t);
           if (i >= 0) selected.splice(i, 1); else selected.push(t);
           if (selected.length) persistChoice();
@@ -157,6 +175,9 @@ BT.games = BT.games || {};
       root.querySelectorAll("[data-type]").forEach(function (b) {
         b.addEventListener("click", function () {
           const t = b.getAttribute("data-type");
+          if (full) {   // leaving Full table: switch to the type that was tapped
+            full = false; types = [t]; persistChoice(); renderSetup(); focusSel('[data-type="' + t + '"]'); return;
+          }
           const i = types.indexOf(t);
           if (i >= 0) { if (types.length === 1) { ctx.toast("Keep at least one question type."); return; } types.splice(i, 1); }
           else types.push(t);
@@ -165,8 +186,84 @@ BT.games = BT.games || {};
       });
       keyHandler = function (e) {
         const tg = e.target;
-        if (e.key === "Enter" && !(tg && (tg.tagName === "BUTTON" || tg.tagName === "INPUT"))) { e.preventDefault(); mode = "open"; play(); }
+        if (e.key === "Enter" && !(tg && (tg.tagName === "BUTTON" || tg.tagName === "INPUT"))) { e.preventDefault(); if (full) race(); else { mode = "open"; play(); } }
       };
+    }
+
+    /* ======================= FULL TABLE RACE ======================= */
+    function race() {
+      persistChoice();
+      keyHandler = null;
+      K.cleanup();
+      stopRunner();
+      runner = BT.fullTable.start(root, ctx, {
+        table: fullTable,
+        onFinish: function (r) { runner = null; finishRace(r); },
+        onQuit: function () { runner = null; renderSetup(); }
+      });
+    }
+
+    function finishRace(r) {
+      saved = load();
+      const key = String(r.table);
+      const tables = JSON.parse(JSON.stringify(saved.tables || {}));
+      const t = tables[key] || { attempts: 0, correct: 0, wrong: 0, skipped: 0, correctMsTotal: 0, byType: {} };
+      t.byType = t.byType || {};
+      t.byType.full = t.byType.full || { attempts: 0, correct: 0, wrong: 0, skipped: 0, correctMsTotal: 0 };
+      const attempts = r.answers.map(function (a) {
+        [t, t.byType.full].forEach(function (o) {
+          o.attempts = (o.attempts || 0) + 1;
+          if (a.correct) { o.correct = (o.correct || 0) + 1; o.correctMsTotal = (o.correctMsTotal || 0) + a.responseMs; }
+          else o.wrong = (o.wrong || 0) + 1;
+        });
+        return { gameId: GAME_ID, mode: "full", op: "mul", qtype: "full", table: r.table, factor: a.factor,
+          question: r.table + " \u00D7 " + a.factor, answer: a.answer, given: a.given,
+          result: a.correct ? "correct" : "wrong", correct: a.correct, responseMs: a.responseMs, at: r.endedAt, index: a.factor };
+      });
+      t.lastAt = r.endedAt;
+      tables[key] = t;
+
+      // A best time only counts when all 12 are right.
+      const fullBest = JSON.parse(JSON.stringify(saved.fullBest || {}));
+      const prev = fullBest[key] ? fullBest[key].ms : 0;
+      const clean = r.correct === r.answers.length;
+      const newBest = clean && (!prev || r.elapsedMs < prev);
+      if (newBest) fullBest[key] = { ms: r.elapsedMs, at: r.endedAt };
+
+      const sessionSaved = BT.storage.recordSession({
+        gameId: GAME_ID, mode: "full", source: "free", startedAt: r.startedAt, endedAt: r.endedAt, completed: true,
+        tables: [r.table], types: ["full"], elapsedMs: r.elapsedMs, points: r.points,
+        attempted: r.answers.length, correctCount: r.correct, wrongCount: r.answers.length - r.correct, skippedCount: 0,
+        accuracy: Math.round(r.correct / r.answers.length * 100)
+      }, attempts);
+      BT.storage.updateGame(GAME_ID, { tables: tables, fullBest: fullBest, runs: (Number(saved.runs) || 0) + 1, lastPlayedAt: r.endedAt });
+      ctx.setPlaying(true);
+
+      let note;
+      if (!clean) note = "Get all 12 right to set a best time. Tap a red box for a tip.";
+      else if (!prev) note = "First best time set!";
+      else if (newBest) note = U.formatSeconds(prev - r.elapsedMs) + " faster than your best!";
+      else note = "Your best is " + U.formatSeconds(prev) + ".";
+
+      root.innerHTML =
+        '<section class="game results t-tt">' +
+          '<div class="res-card">' +
+            '<p class="label">\u00D7' + r.table + ' full table</p>' +
+            '<h1>' + (newBest && prev ? "New best!" : clean ? "All correct!" : r.correct + " of 12 right") + '</h1>' +
+            '<p class="res-big">' + U.formatSeconds(r.elapsedMs) + '</p>' +
+            '<p class="res-cap">' + r.points + ' points</p>' +
+            '<p class="note">' + note + '</p>' +
+            BT.fullTable.reviewHtml(r) +
+          '</div>' +
+          (sessionSaved ? "" : '<p class="banner banner-warn">This result could not be saved on this device.</p>') +
+          '<div class="btn-row"><button class="btn btn-game btn-big" data-act="again">Try again</button>' +
+            '<button class="btn btn-secondary" data-act="finish">Finish for now</button></div>' +
+          BT.coach.rankHtml(r.correct) +
+        '</section>';
+      BT.fullTable.bindReview(root, r);
+      root.querySelector('[data-act="again"]').addEventListener("click", function () { fullTable = r.table; race(); });
+      root.querySelector('[data-act="finish"]').addEventListener("click", renderSetup);
+      window.scrollTo(0, 0);
     }
 
     /* ======================= PLAY ======================= */

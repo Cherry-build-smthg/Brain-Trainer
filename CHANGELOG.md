@@ -1,5 +1,14 @@
 # Brain Trainer - Change log
 
+## v0.6 (0.6.0) - 29 Dec 2026
+**Times Tables: Full table race.**
+
+- New question type "Full table": one table, x1 to x12 in order, timed.
+- Box moves on by itself; no marking until the end; tap a red box for its tip.
+- 10 points per right answer, plus 1 per second under 60 when all 12 are right.
+- Best time per table (all 12 right only). Counts towards Brain Rank and table stats.
+- New file games/full-table.js. Save format still 3.
+
 ## v0.5 (0.5.0) - 29 Dec 2026
 **Smart coach, endless play, Brain Rank.**
 

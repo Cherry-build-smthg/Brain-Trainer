@@ -588,3 +588,18 @@ html, body { touch-action: pan-x pan-y; overscroll-behavior-y: none; }
 .tab { min-height: 44px; gap: 1px; font-size: .55rem; }
 .tab-icon { width: 40px; height: 24px; }
 .tab-icon svg { width: 18px; height: 18px; }
+
+/* ---------- v0.6: full table race ---------- */
+.sheet-clock { font-family: var(--font-display); font-weight: 900; font-size: 2rem; text-align: center; margin: 4px 0 10px; font-variant-numeric: tabular-nums; }
+.sheet { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(6, auto); grid-auto-flow: column; gap: 7px; }
+.scell { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-height: 40px; padding: 5px 9px; background: var(--surface); color: var(--text); border: 2px solid var(--bd); border-radius: var(--r-sm); font-family: var(--font-display); font-weight: 800; font-size: 1.02rem; white-space: nowrap; }
+.scell b { font-size: 1.2rem; }
+.scell.now { background: var(--g1); color: var(--g-on); }
+.scell.ok { background: color-mix(in srgb, var(--ok-1) 22%, var(--surface)); }
+.scell.bad { background: color-mix(in srgb, var(--miss-1) 24%, var(--surface)); cursor: pointer; }
+.scell s { opacity: .65; font-size: .85em; }
+.results .sheet { margin-top: 12px; }
+.results .scell { padding: 5px 7px; font-size: .92rem; }
+.results .scell b { font-size: 1.02rem; }
+.sheet-tip { margin-top: 12px; }
+.game.full [data-key="ok"] { visibility: hidden; }

@@ -16,7 +16,7 @@
   Works from any folder (for example a GitHub Pages project address), because
   every path below is relative to this file.
 */
-const VERSION = "0.5.0";
+const VERSION = "0.6.0";
 const CACHE_PREFIX = "brain-trainer-app-";
 const CACHE_NAME = CACHE_PREFIX + VERSION;
 
@@ -36,6 +36,7 @@ const APP_FILES = [
   "games/number-recall.js",
   "games/maths-run.js",
   "games/quick-maths.js",
+  "games/full-table.js",
   "games/times-tables.js",
   "assets/fonts/archivo.woff2",
   "assets/fonts/inter.woff2",
