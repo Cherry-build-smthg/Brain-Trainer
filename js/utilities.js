@@ -12,8 +12,8 @@ window.BT = window.BT || {};
 BT.appInfo = Object.freeze({
   APP_NAME: "Brain Trainer",
   APP_TAGLINE: "Short practice for memory, focus and maths",
-  APP_VERSION: "0.4.3",
-  DISPLAY_VERSION: "v0.4.3"
+  APP_VERSION: "0.5.0",
+  DISPLAY_VERSION: "v0.5"
 });
 
 (function (BT) {

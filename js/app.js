@@ -267,13 +267,13 @@ window.BT = window.BT || {};
   function upgradeNote() {
     if (!showUpgradeNote) return "";
     return '<div class="banner banner-info" role="status">' + ICONS.info +
-      '<span><strong>Updated to ' + C.DISPLAY_VERSION + '.</strong> All your results and levels were kept.</span>' +
+      '<span><strong>Updated to ' + C.DISPLAY_VERSION + '.</strong> All your results were kept.</span>' +
       '<button class="banner-close" data-act="dismiss-note" aria-label="Dismiss">×</button></div>';
   }
 
   /* ---------- Facts used by several screens ---------- */
   function modeName(m) { return m === "reverse" ? "Reverse" : "Forward"; }
-  function runModeName(m) { return m === "open" ? "Open Run" : "Countdown"; }
+  function runModeName(m) { return m === "open" ? "Endless" : "60 seconds"; }
 
   function streakInfo() {
     const days = {};
@@ -302,7 +302,11 @@ window.BT = window.BT || {};
     const g = gameInfo(s.gameId) || { name: s.gameId, theme: "t-nr", big: "?" };
     let title, res, dot = g.big || "•";
     if (s.gameId === "number-recall") {
-      if (s.scheme === "track") {
+      if (s.scheme === "endless") {
+        title = modeName(s.mode) + " · up to " + s.digits + " digits";
+        res = '<span class="res res-g">' + s.correctCount + ' right</span>';
+        dot = s.digits;
+      } else if (s.scheme === "track") {
         title = modeName(s.mode) + " " + s.digits + " digits · Level " + s.level;
         res = s.outcome === "cleared" ? '<span class="res res-ok">Cleared</span>' + miniStars(Number(s.stars) || 0) : '<span class="res res-try">' + s.correctCount + '/5</span>';
         dot = s.digits;
@@ -316,7 +320,7 @@ window.BT = window.BT || {};
         dot = s.digits;
       }
     } else if (s.gameId === "quick-maths") {
-      title = "Level " + s.level + " · " + runModeName(s.mode);
+      title = (s.level ? "Level " + s.level + " · " : "") + runModeName(s.mode);
       res = '<span class="res res-g">' + s.correctCount + ' right</span>';
       dot = "+";
     } else if (s.gameId === "times-tables") {
@@ -341,8 +345,8 @@ window.BT = window.BT || {};
   /* Short line describing where the player is in each game (Home cards, Quick Play). */
   function gameStatus(id) {
     try {
-      if (id === "number-recall") { const s = BT.games[id].summary(); return modeName(s.current.mode) + " · " + s.current.digits + " digits · Lv " + s.current.level; }
-      if (id === "quick-maths") { const s = BT.games[id].summary(); return "Level " + s.lastLevel; }
+      if (id === "number-recall") { const s = BT.games[id].summary(); return modeName(s.lastMode) + " · " + s.span[s.lastMode] + " digits"; }
+      if (id === "quick-maths") { const s = BT.games[id].summary(); return s.best60 ? "60 s best " + s.best60 : "Endless"; }
       if (id === "times-tables") { const s = BT.games[id].summary(); return tableList(s.selected); }
     } catch (e) { U.logError("gameStatus", e); }
     return "";
@@ -387,10 +391,6 @@ window.BT = window.BT || {};
     '</button>';
   }
 
-  function totalStars() {
-    try { return BT.games["number-recall"].summary().stars; } catch (e) { return 0; }
-  }
-
   function renderHome() {
     const st = streakInfo();
     const last = BT.storage.getLastSession();
@@ -409,8 +409,8 @@ window.BT = window.BT || {};
         '<ul class="meta-line" aria-label="Your activity">' +
           '<li class="m-flame">' + I.flame + '<b>' + st.streak + '</b>' + (st.streak === 1 ? " day in a row" : " days in a row") + '</li>' +
           '<li class="m-done">' + ICONS.checkSm + '<b>' + st.today + '</b> today</li>' +
-          '<li class="m-star">' + I.starSm + '<b>' + totalStars() + '</b> stars</li>' +
         '</ul>' +
+        BT.coach.rankHtml() +
         '<div class="gclist">' + ready.map(function (g) { return gameCard(g, { last: g.id === lastId }); }).join("") + '</div>' +
         (soon.length
           ? '<p class="soon-line"><b>Coming soon:</b> ' + soon.map(function (g) { return U.escapeHtml(g.name); }).join(" \u00B7 ") + '</p>'
@@ -476,42 +476,11 @@ window.BT = window.BT || {};
 
   function progressNR() {
     const s = BT.games["number-recall"].summary();
-    const byKey = {};
-    s.tracks.forEach(function (t) { byKey[t.key] = t; });
-    const started = s.tracks.filter(function (t) { return t.started; });
-    let rows = "";
-    for (let d = 3; d <= 12; d++) {
-      const f = byKey["forward-" + d], r = byKey["reverse-" + d];
-      if (!(f && f.started) && !(r && r.started) && d > 6) continue;
-      rows += '<tr><td>' + d + '</td><td>' + trackCell(f) + '</td><td>' + trackCell(r) + '</td></tr>';
-    }
     const sessions = BT.storage.getSessions("number-recall");
-    const legacyCount = sessions.filter(function (x) { return x.scheme !== "track"; }).length;
-    return '<div class="pbanner t-nr"><p class="label">Number Recall</p><h2>' + (started.length ? started.length + (started.length === 1 ? " path" : " paths") + " in training" : "Pick a length to start") + '</h2>' +
-        '<div class="pstats">' + pstat(s.cleared, "Levels cleared") + pstat(s.stars, "Stars") + pstat(sessions.length, "Sessions") + '</div></div>' +
-      '<div class="card t-nr"><p class="card-title">Level by number length</p>' +
-        '<table class="track-table"><thead><tr><th>Digits</th><th>Forward</th><th>Reverse</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-        '<p class="muted small" style="margin:10px 0 0">Lengths 7–12 appear here once you play them.</p></div>' +
-      '<div class="card"><p class="card-title">Personal best</p><div class="stat-grid">' +
-        '<div class="stat"><p class="stat-label">Longest Forward</p>' + bestVal(s.bestSpan.forward) + '</div>' +
-        '<div class="stat"><p class="stat-label">Longest Reverse</p>' + bestVal(s.bestSpan.reverse) + '</div></div>' +
-        '<p class="muted small" style="margin:10px 0 0">Longest number you have recalled correctly, in any version.</p></div>' +
-      (s.legacy || legacyCount
-        ? '<div class="card"><p class="card-title">Earlier results (v0.1–v0.3)</p>' +
-            '<p class="muted small">Kept exactly as they were. The old system used "Level 1 = 3 digits", so these levels are not the same as the new ones.</p>' +
-            '<div class="stat-grid">' +
-              '<div class="stat"><p class="stat-label">Old Forward level</p>' + legacyVal(s.legacy && s.legacy.forward) + '</div>' +
-              '<div class="stat"><p class="stat-label">Old Reverse level</p>' + legacyVal(s.legacy && s.legacy.reverse) + '</div>' +
-            '</div><p class="muted small" style="margin:10px 0 0">' + legacyCount + ' earlier sessions are in History.</p></div>'
-        : "") +
+    return '<div class="pbanner t-nr"><p class="label">Number Recall</p><h2>Forward ' + s.span.forward + ' · Reverse ' + s.span.reverse + ' digits</h2>' +
+        '<div class="pstats">' + pstat(s.bestSpan.forward || "–", "Longest forward") + pstat(s.bestSpan.reverse || "–", "Longest reverse") + pstat(sessions.length, "Sessions") + '</div></div>' +
       '<div class="card t-nr"><p class="card-title">Recent</p>' + recentList("number-recall", 5) + '</div>';
   }
-  function trackCell(t) {
-    if (!t || !t.started) return '<span class="lvpill none">Not yet</span>';
-    return '<span class="lvpill">Lv ' + t.level + ' ' + I.starSm + t.stars + '</span>';
-  }
-  function bestVal(v) { return v ? '<p class="stat-value">' + v + ' digits</p>' : '<p class="stat-value nd">Not enough data</p>'; }
-  function legacyVal(v) { return v ? '<p class="stat-value">Level ' + v + '</p><p class="muted small" style="margin:0">= ' + (v + 2) + ' digits</p>' : '<p class="stat-value nd">None</p>'; }
 
   function statLine(o) {
     o = o || {};
@@ -545,18 +514,14 @@ window.BT = window.BT || {};
                     : '<div class="op-meta">Not enough data' + (l.answered ? ' (' + l.answered + ' answered)' : "") + '</div>') + '</div>' +
         '<div class="op-val">' + (l.enough ? l.accuracy + '%<small>accuracy</small>' : '–') + '</div></div>';
     });
-    let lv = "";
-    for (let i = 1; i <= QM.MAX_LEVEL; i++) {
-      const d = s.levels[String(i)];
-      if (i > s.unlocked && !d) continue;
-      lv += '<li><span>Level ' + i + (d && d.passed ? ' <span class="res res-ok">Passed</span>' : "") + '</span><strong>' +
-        (d && d.bestCountdown ? "Best " + d.bestCountdown : '<span class="muted small">No countdown yet</span>') + '</strong></li>';
-    }
-    return '<div class="pbanner t-qm"><p class="label">Quick Maths</p><h2>Level ' + s.unlocked + ' unlocked</h2>' +
+    const hard = QM.OPS.map(function (o) {
+      return '<li><span>' + QM.OP_NAME[o] + '</span><strong>' + s.tier[o] + ' of ' + QM.MAX_LEVEL + '</strong></li>';
+    }).join("");
+    return '<div class="pbanner t-qm"><p class="label">Quick Maths</p><h2>' + (s.best60 ? "60 s best: " + s.best60 : "Keep playing") + '</h2>' +
         '<div class="pstats">' + pstat(tot.runs, "Runs") + pstat(tot.questions, "Questions") + pstat(tot.accuracy, "Accuracy") + '</div></div>' +
       '<div class="card t-qm"><p class="card-title">By operation</p>' + ops +
         '<p class="muted small" style="margin:10px 0 0">Shown after ' + MIN_DATA + ' answered questions. Skips are counted separately.</p></div>' +
-      '<div class="card t-qm"><p class="card-title">Countdown best by level</p><ul class="info-list">' + lv + '</ul></div>' +
+      '<div class="card t-qm"><p class="card-title">How hard your questions are</p><ul class="info-list">' + hard + '</ul></div>' +
       '<div class="card t-qm"><p class="card-title">Recent runs</p>' + recentList("quick-maths", 5) + '</div>';
   }
 
@@ -565,16 +530,17 @@ window.BT = window.BT || {};
     const s = TT.summary();
     const tot = totals("times-tables");
     let cells = "";
+    const done = BT.coach.mastered();
     TT.TABLES.forEach(function (t) {
       const l = statLine(s.tables[String(t)]);
-      cells += '<div class="tcell' + (l.enough ? " has" : "") + '"><b>\u00D7' + t + '</b>' +
+      cells += '<div class="tcell' + (l.enough ? " has" : "") + '"><b>\u00D7' + t + (done.indexOf(t) >= 0 ? " \u2605" : "") + '</b>' +
         (l.enough ? '<span>' + l.accuracy + '% right</span><span>avg ' + U.formatSeconds(l.avgMs) + '</span>'
                   : '<span>Not enough data</span>') + '</div>';
     });
     return '<div class="pbanner t-tt"><p class="label">Times Tables</p><h2>' + Object.keys(s.tables).length + ' of 11 tables practised</h2>' +
         '<div class="pstats">' + pstat(tot.runs, "Runs") + pstat(tot.questions, "Questions") + pstat(tot.accuracy, "Accuracy") + '</div></div>' +
       '<div class="card t-tt"><p class="card-title">By table</p><div class="tgrid">' + cells + '</div>' +
-        '<p class="muted small" style="margin:10px 0 0">Accuracy and average time for correct answers. Shown after ' + MIN_DATA + ' answered questions per table.</p></div>' +
+        '<p class="muted small" style="margin:10px 0 0">Accuracy and average time for correct answers. Shown after ' + MIN_DATA + ' answered questions per table. \u2605 = mastered (9 of your last 10 right, under 4 seconds).</p></div>' +
       '<div class="card t-tt"><p class="card-title">Recent runs</p>' + recentList("times-tables", 5) + '</div>';
   }
 
@@ -946,6 +912,36 @@ window.BT = window.BT || {};
     });
   }
 
+  /* ---------- Refresh button: get the newest version if there is one, then reload ---------- */
+  function refreshApp() {
+    const btn = document.getElementById("refresh-btn");
+    btn.classList.add("busy");
+    btn.disabled = true;
+    function reload() { if (!reloading) { reloading = true; location.reload(); } }
+    if (!swSupported()) { reload(); return; }
+    setTimeout(reload, 8000);   // never leave the button spinning
+    function use(worker) { swState = "updating"; worker.postMessage({ type: "SKIP_WAITING" }); }
+    navigator.serviceWorker.getRegistration().then(function (reg) {
+      if (!reg) { reload(); return; }
+      return reg.update().then(function () {
+        const next = reg.installing;
+        if (reg.waiting) use(reg.waiting);
+        else if (next) next.addEventListener("statechange", function () {
+          if (next.state === "installed") use(next);
+          else if (next.state === "redundant") reload();
+        });
+        else reload();
+      });
+    }).catch(reload);
+  }
+
+  /* ---------- No zooming (iPhone ignores the page setting, so block the pinch too) ---------- */
+  function lockZoom() {
+    ["gesturestart", "gesturechange", "dblclick"].forEach(function (name) {
+      document.addEventListener(name, function (e) { e.preventDefault(); }, { passive: false });
+    });
+  }
+
   /* ---------- Shared click handling ---------- */
   function bindCommon() {
     screen.querySelectorAll("[data-play]").forEach(function (b) { b.addEventListener("click", function () { go("play/" + b.getAttribute("data-play")); }); });
@@ -988,6 +984,8 @@ window.BT = window.BT || {};
     if (storageStatus.canSave) introduceNewDesign();
     applyTheme();
     watchSystemTheme();
+    lockZoom();
+    document.getElementById("refresh-btn").addEventListener("click", refreshApp);
     window.addEventListener("hashchange", render);
     document.addEventListener("touchstart", function () { /* lets :active press effects show on iPhone */ }, { passive: true });
     render();

@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#F5EFE4">
   <meta name="description" content="Short personal practice games for memory, focus and maths.">
   <title>Brain Trainer</title>
@@ -22,9 +22,9 @@
   <link rel="preload" href="assets/fonts/plexmono-500.woff2" as="font" type="font/woff2" crossorigin>
 
   <!-- The "?v=" number makes the browser load fresh files after each update. -->
-  <link rel="stylesheet" href="styles/main.css?v=0.4.3">
-  <link rel="stylesheet" href="styles/components.css?v=0.4.3">
-  <link rel="stylesheet" href="styles/games.css?v=0.4.3">
+  <link rel="stylesheet" href="styles/main.css?v=0.5.0">
+  <link rel="stylesheet" href="styles/components.css?v=0.5.0">
+  <link rel="stylesheet" href="styles/games.css?v=0.5.0">
 </head>
 <body>
   <div id="app" class="app">
@@ -33,7 +33,12 @@
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span id="app-name" class="brand-name">Brain Trainer</span>
       </div>
-      <span id="version-pill" class="version-pill"></span>
+      <span class="top-actions">
+        <span id="version-pill" class="version-pill"></span>
+        <button id="refresh-btn" class="refresh-btn" type="button" aria-label="Refresh the app">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.700"/><path d="M20 4v5h-5"/></svg>
+        </button>
+      </span>
     </header>
 
     <main id="screen" class="screen" tabindex="-1"></main>
@@ -52,13 +57,14 @@
   </noscript>
 
   <!-- Load order matters: helpers, saving, shared game kit, games, then the app. -->
-  <script src="js/utilities.js?v=0.4.3"></script>
-  <script src="js/storage.js?v=0.4.3"></script>
-  <script src="js/game-kit.js?v=0.4.3"></script>
-  <script src="games/number-recall.js?v=0.4.3"></script>
-  <script src="games/maths-run.js?v=0.4.3"></script>
-  <script src="games/quick-maths.js?v=0.4.3"></script>
-  <script src="games/times-tables.js?v=0.4.3"></script>
-  <script src="js/app.js?v=0.4.3"></script>
+  <script src="js/utilities.js?v=0.5.0"></script>
+  <script src="js/storage.js?v=0.5.0"></script>
+  <script src="js/game-kit.js?v=0.5.0"></script>
+  <script src="js/coach.js?v=0.5.0"></script>
+  <script src="games/number-recall.js?v=0.5.0"></script>
+  <script src="games/maths-run.js?v=0.5.0"></script>
+  <script src="games/quick-maths.js?v=0.5.0"></script>
+  <script src="games/times-tables.js?v=0.5.0"></script>
+  <script src="js/app.js?v=0.5.0"></script>
 </body>
 </html>

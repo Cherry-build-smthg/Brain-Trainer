@@ -6,7 +6,8 @@
       Standard   7 × 8 = ?
       Missing    7 × ? = 56
       Division   56 ÷ 7 = ?
-  - Modes: Countdown (60 s) or Open Run (no time limit, Skip allowed).
+  - Play (endless, Skip allowed) is the main button. 60-second challenge is an extra.
+  - v0.5: tables you miss or answer slowly are asked more often.
   - Every table is tracked separately (attempts, right, wrong, skipped, time),
     so later versions can see e.g. that ×8 is slower than ×7.
     No labels like "strong" or "weak" are given yet.
@@ -44,10 +45,10 @@ BT.games = BT.games || {};
   function selectionKey(tables, types) { return tables.slice().sort(function (a, b) { return a - b; }).join(",") + "|" + TYPES.filter(function (t) { return types.indexOf(t) >= 0; }).join(","); }
 
   /* ---------- Question maker ---------- */
-  function makeQuestion(tables, types, last) {
+  function makeQuestion(tables, types, last, weights) {
     let q, guard = 0;
     do {
-      const t = U.pick(tables), f = U.pick(FACTORS), type = U.pick(types), p = t * f;
+      const t = BT.coach.weightedPick(tables, weights), f = U.pick(FACTORS), type = U.pick(types), p = t * f;
       let text, html, answer;
       if (type === "std") {
         const flip = Math.random() < .5;
@@ -116,11 +117,6 @@ BT.games = BT.games || {};
             '<span class="game-badge" aria-hidden="true">' + I.times + '</span>' +
           '</div>' +
 
-          '<div class="segmented" role="radiogroup" aria-label="Mode">' +
-            modeButton("countdown", "Countdown", "60 seconds, go fast") +
-            modeButton("open", "Open Run", "No time limit · Skip") +
-          '</div>' +
-
           '<p class="field-label">Tables</p>' +
           '<div class="chips" role="group" aria-label="Tables">' + tChips + '</div>' +
           '<div class="chip-actions"><button class="btn btn-secondary" data-act="all">Select all</button><button class="btn btn-ghost" data-act="clear">Clear</button></div>' +
@@ -131,25 +127,24 @@ BT.games = BT.games || {};
           '<div class="setup-hero">' +
             '<span class="sh-big" aria-hidden="true">\u00D7</span>' +
             '<div class="sh-row">' +
-              '<div><p class="sh-kicker">' + (mode === "countdown" ? "Countdown · 60 s" : "Open Run") + '</p>' +
+              '<div><p class="sh-kicker">' + "Keep going as long as you like" + '</p>' +
               '<p class="sh-title">' + (sorted.length ? (sorted.length > 6 ? sorted.length + " tables" : sorted.map(function (t) { return "\u00D7" + t; }).join("  ")) : "Pick at least one table") + '</p></div>' +
             '</div>' +
             '<div class="sh-meta">' +
               '<span>' + types.map(function (t) { return TYPE_LABEL[t]; }).join(" · ") + '</span>' +
-              (mode === "countdown" ? '<span>' + I.trophy.replace('width="20" height="20"', 'width="15" height="15"') + (best ? "Best " + best.count : "No best yet") + '</span>' : '<span>' + I.infinity + 'Stop any time</span>') +
+              '<span>' + (best ? "60 s best " + best.count : "No 60 s best yet") + '</span>' +
             '</div>' +
-            '<button class="btn btn-white btn-big btn-block" data-act="play"' + (selected.length ? "" : " disabled") + '>' + I.play + 'Start</button>' +
+            '<button class="btn btn-white btn-big btn-block" data-act="play"' + (selected.length ? "" : " disabled") + '>' + I.play + 'Play</button>' +
+            '<button class="btn btn-secondary btn-block btn-timed" data-act="play60"' + (selected.length ? "" : " disabled") + '>' + I.timer + '60-second challenge</button>' +
           '</div>' +
-          '<p class="hint">Each table is tracked separately in Progress.</p>' +
+          '<p class="hint">Weak tables are asked more often.</p>' +
         '</section>';
 
       root.querySelector('[data-act="back"]').addEventListener("click", function () { ctx.exit(); });
-      root.querySelector('[data-act="play"]').addEventListener("click", play);
+      root.querySelector('[data-act="play"]').addEventListener("click", function () { mode = "open"; play(); });
+      root.querySelector('[data-act="play60"]').addEventListener("click", function () { mode = "countdown"; play(); });
       root.querySelector('[data-act="all"]').addEventListener("click", function () { selected = TABLES.slice(); persistChoice(); renderSetup(); });
       root.querySelector('[data-act="clear"]').addEventListener("click", function () { selected = []; renderSetup(); });
-      root.querySelectorAll("[data-mode]").forEach(function (b) {
-        b.addEventListener("click", function () { mode = b.getAttribute("data-mode"); persistChoice(); renderSetup(); focusSel('[data-mode="' + mode + '"]'); });
-      });
       root.querySelectorAll("[data-table]").forEach(function (b) {
         b.addEventListener("click", function () {
           const t = Number(b.getAttribute("data-table"));
@@ -170,29 +165,31 @@ BT.games = BT.games || {};
       });
       keyHandler = function (e) {
         const tg = e.target;
-        if (e.key === "Enter" && !(tg && (tg.tagName === "BUTTON" || tg.tagName === "INPUT"))) { e.preventDefault(); play(); }
+        if (e.key === "Enter" && !(tg && (tg.tagName === "BUTTON" || tg.tagName === "INPUT"))) { e.preventDefault(); mode = "open"; play(); }
       };
-    }
-
-    function modeButton(value, label, sub) {
-      const on = mode === value;
-      return '<button class="seg" role="radio" data-mode="' + value + '" aria-checked="' + on + '">' +
-        '<span class="seg-title">' + (value === "countdown" ? I.timer : I.infinity) + label + '</span><span class="seg-sub">' + sub + '</span></button>';
     }
 
     /* ======================= PLAY ======================= */
     function play() {
       if (!selected.length) { ctx.toast("Pick at least one table."); return; }
+      persistChoice();
       keyHandler = null;
       K.cleanup();
       const runTables = selected.slice().sort(function (a, b) { return a - b; });
       const runTypes = types.slice(), runMode = mode;
       let last = null;
+      const history = BT.coach.byTable();
+      const weights = runTables.map(function (t) { return BT.coach.tableWeight(history[t]); });
       runner = BT.mathsRun.start(root, ctx, {
         theme: "t-tt", gameId: GAME_ID, title: "Times Tables",
-        subtitle: (runTables.length > 4 ? runTables.length + " tables" : runTables.map(function (t) { return "\u00D7" + t; }).join(" ")) + " · " + (runMode === "countdown" ? "Countdown" : "Open Run"),
+        subtitle: (runTables.length > 4 ? runTables.length + " tables" : runTables.map(function (t) { return "\u00D7" + t; }).join(" ")) + " · " + (runMode === "countdown" ? "60 seconds" : "Endless"),
         mode: runMode, durationMs: COUNTDOWN_MS,
-        next: function () { const q = makeQuestion(runTables, runTypes, last); last = q.text; return q; },
+        onAnswer: function (q, result) {
+          (history[q.meta.table] = history[q.meta.table] || []).push({ result: result, responseMs: 0 });
+          const i = runTables.indexOf(q.meta.table);
+          weights[i] = BT.coach.tableWeight(history[q.meta.table]);
+        },
+        next: function () { const q = makeQuestion(runTables, runTypes, last, weights); last = q.text; return q; },
         onFinish: function (r) { runner = null; finishRun(r, runTables, runTypes, runMode); },
         onQuit: function () { runner = null; renderSetup(); }
       });
@@ -248,14 +245,14 @@ BT.games = BT.games || {};
       });
       ctx.setPlaying(true);
 
-      const kicker = (runTables.length > 4 ? runTables.length + " tables" : runTables.map(function (t) { return "\u00D7" + t; }).join(" ")) + " · " + (runMode === "countdown" ? "Countdown" : "Open Run");
+      const kicker = (runTables.length > 4 ? runTables.length + " tables" : runTables.map(function (t) { return "\u00D7" + t; }).join(" ")) + " · " + (runMode === "countdown" ? "60 seconds" : "Endless");
       const tableRows = Object.keys(perTable).sort(function (a, b) { return a - b; }).map(function (t) {
         const p = perTable[t];
         return '<div class="tcell' + (p.n ? " has" : "") + '"><b>\u00D7' + t + '</b><span>' + p.ok + ' / ' + p.n + ' right</span></div>';
       }).join("");
       const tableBlock = tableRows ? '<p class="field-label">By table</p><div class="tgrid">' + tableRows + '</div>' : "";
       const buttons =
-        '<button class="btn btn-game btn-big" data-act="again">Play again</button>' +
+        '<button class="btn btn-game btn-big" data-act="again">Keep playing</button>' +
         '<button class="btn btn-secondary" data-act="finish">Finish for now</button>';
 
       if (newBest) {
@@ -275,7 +272,7 @@ BT.games = BT.games || {};
               '<p class="res-big">' + r.correct + '<small> correct</small></p>' +
               '<p class="res-cap">' + (runMode === "countdown" ? "in 60 seconds" : "in " + U.formatClock(r.elapsedMs) + " · " + r.attempted + " questions") + '</p>' +
               (firstScore ? '<ul class="highlights"><li class="hl">' + I.trophy + '<span><strong>First score set</strong> for this selection</span></li></ul>' : "") +
-              BT.mathsRun.statsGrid(r) + tableBlock +
+              BT.coach.rankHtml(r.correct) + BT.mathsRun.statsGrid(r) + tableBlock +
             '</div>' +
             (sessionSaved ? "" : '<p class="banner banner-warn">This result could not be saved on this device.</p>') +
             '<div class="btn-row">' + buttons + '</div>' +

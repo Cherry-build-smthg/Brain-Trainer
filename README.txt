@@ -1,4 +1,4 @@
-BRAIN TRAINER - GUIDE (v0.4.3 "iPhone Test Release")
+BRAIN TRAINER - GUIDE (v0.5)
 =====================================================
 
 WHAT THIS IS
@@ -90,7 +90,7 @@ TECHNICAL NOTES (only if needed)
   - Static app: HTML, CSS and JavaScript only. No server code,
     database, accounts, keys or secrets. Safe to host publicly.
   - Files: index.html, styles/, js/ (utilities, storage,
-    game-kit, app), games/ (one file per game), assets/.
+    game-kit, coach, app), games/ (one file per game), assets/.
     The app name and version live at the top of js/utilities.js.
   - All paths are relative, so it works at the root of a site or
     inside a GitHub Pages project folder (for example

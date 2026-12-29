@@ -1,5 +1,19 @@
 # Brain Trainer - Change log
 
+## v0.5 (0.5.0) - 29 Dec 2026
+**Smart coach, endless play, Brain Rank.**
+
+- Wrong answer in a maths game: the clock pauses and a step-by-step tip appears until "Got it".
+- Missed and skipped questions come back a few questions later. Weak tables / operations are asked more often.
+- No levels, locks, hearts or stars in new play. Endless "Play" is the main button; 60-second challenge is an extra.
+- Quick Maths difficulty (hidden, 1-8, per operation) rises after 3 right in a row, drops after 2 misses.
+- Number Recall: +1 digit after 2 right in a row, -1 after a miss (3-12). Stop to save.
+- Brain Rank power bar (1 rank per 50 correct, past results count) and "tables mastered"
+  (9 of last 10 right, average under 4 s).
+- New refresh button (top right), zoom locked, slimmer bottom menu.
+- New file js/coach.js. Save format still 3; old level results are kept.
+- Tested in a simulated iPhone (Chromium), including updating from v0.4.3. Not tested on a real iPhone.
+
 ## v0.4.3 (0.4.3) - 4 Nov 2026
 **iPhone Test Release: installable PWA, offline support, safe updates, Export / Import backup, complete self-contained release, simpler file structure.**
 

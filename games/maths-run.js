@@ -3,7 +3,10 @@
 
   Two ways to play:
   - COUNTDOWN: a fixed time (60 s). Answer as many as you can. Timer keeps running.
-  - OPEN RUN:  no time limit. Timer counts up. Skip any question. Stop when you like.
+  - ENDLESS:   (saved as "open") no time limit. Timer counts up. Skip any question. Stop when you like.
+
+  v0.5: a wrong answer pauses the clock and shows a step-by-step tip.
+  Missed and skipped questions come back a few questions later.
 
   The engine handles the screen, keypad, timer, feedback and recording of each
   answer. The game tells it how to make questions and what to do at the end.
@@ -19,7 +22,7 @@ window.BT = window.BT || {};
 
   const MAX_TYPED = 6;
   const OK_MS = 330;
-  const MISS_MS = { countdown: 1000, open: 1400 };
+  const COMEBACK_AFTER = 3;
   const SKIP_MS = 900;
   const STREAK_MARKS = [3, 5, 10, 15, 20, 30, 40, 50];
 
@@ -46,6 +49,7 @@ window.BT = window.BT || {};
     let ticker = null;
     let destroyed = false;
     let keyHandler = null;
+    const comeback = [];   // missed questions waiting to be asked again
 
     function later(fn, ms) { const t = setTimeout(function () { if (!destroyed) fn(); }, ms); timers.push(t); return t; }
     function clearTimers() { timers.forEach(clearTimeout); timers = []; }
@@ -87,6 +91,7 @@ window.BT = window.BT || {};
         (isCountdown ? "" :
           '<div class="run-actions"><button class="btn btn-secondary" data-act="skip">' + I.skip + 'Skip</button></div>') +
         K.keypadHtml({ compact: true }) +
+        '<div class="tip" data-el="tip" hidden></div>' +
       '</section>';
 
     const el = {};
@@ -125,7 +130,8 @@ window.BT = window.BT || {};
     /* ---------- Questions ---------- */
     function newQuestion() {
       if (s.ended) return;
-      s.q = opts.next();
+      const due = comeback.findIndex(function (c) { return c.due <= s.attempts.length; });
+      s.q = due >= 0 ? comeback.splice(due, 1)[0].q : opts.next();
       s.typed = "";
       s.phase = "q";
       el.card.className = "qcard";
@@ -151,6 +157,7 @@ window.BT = window.BT || {};
     }
 
     function press(k) {
+      if (s.phase === "tip") { if (k === "ok") closeTip(); return; }
       if (s.ended || s.phase !== "q") return;
       if (k === "del") s.typed = s.typed.slice(0, -1);
       else if (k === "ok") { if (s.typed) submit(); return; }
@@ -172,6 +179,8 @@ window.BT = window.BT || {};
         index: s.attempts.length + 1
       });
       s.attempts.push(a);
+      if (result !== "correct") comeback.push({ q: s.q, due: s.attempts.length + COMEBACK_AFTER - 1 });
+      if (opts.onAnswer) opts.onAnswer(s.q, result);
       return a;
     }
 
@@ -210,9 +219,9 @@ window.BT = window.BT || {};
         el.card.classList.add("is-miss");
         el.card.classList.remove("shake"); void el.card.offsetWidth; el.card.classList.add("shake");
         drawAnswer();
-        showReveal("Answer", s.q.answer);
         U.vibrate([25, 30, 25]);
-        later(newQuestion, MISS_MS[opts.mode] || 1200);
+        pause();
+        later(function () { showTip(given); }, 500);
       }
     }
 
@@ -227,6 +236,32 @@ window.BT = window.BT || {};
       drawAnswer();
       showReveal("Skipped · answer", s.q.answer);
       later(newQuestion, SKIP_MS);
+    }
+
+    /* ---------- Tip after a wrong answer (the clock is paused) ---------- */
+    function showTip(given) {
+      if (s.ended) return;
+      const t = BT.coach.tipFor(s.q);
+      const full = s.q.text.indexOf("?") >= 0 ? s.q.text.replace("?", s.q.answer) : s.q.text + " = " + s.q.answer;
+      el.tip.innerHTML =
+        '<div class="tip-card"><p class="tip-q">' + U.escapeHtml(full) + '</p><p class="tip-bad">You typed ' + U.escapeHtml(String(given)) + '</p></div>' +
+        (t ? '<div class="tip-card"><p class="tip-title">' + U.escapeHtml(t.title) + '</p><p class="muted small">' + U.escapeHtml(t.sub) + '</p>' +
+          t.steps.map(function (st) { return '<p class="tip-step"><b>' + U.escapeHtml(st.e) + '</b><small>' + U.escapeHtml(st.n) + '</small></p>'; }).join("") + '</div>' : "") +
+        '<button class="btn btn-primary btn-big btn-block" data-act="gotit">Got it</button>';
+      pause();
+      s.phase = "tip";
+      el.tip.hidden = false;
+      root.querySelector(".game").classList.add("tipping");
+      el.tip.querySelector('[data-act="gotit"]').addEventListener("click", closeTip);
+      window.scrollTo(0, 0);
+    }
+
+    function closeTip() {
+      if (s.ended || s.phase !== "tip") return;
+      el.tip.hidden = true;
+      root.querySelector(".game").classList.remove("tipping");
+      resume();
+      newQuestion();
     }
 
     function showReveal(label, value) {
@@ -275,7 +310,7 @@ window.BT = window.BT || {};
       }).then(function (yes) {
         if (destroyed || s.ended) return;
         if (yes) { s.ended = true; clearInterval(ticker); clearTimers(); keyHandler = null; opts.onQuit(); return; }
-        resume();
+        if (s.phase !== "tip") resume();   // the clock stays paused while a tip is open
       });
     }
 
@@ -289,8 +324,8 @@ window.BT = window.BT || {};
         confirmText: "Finish", cancelText: "Keep going"
       }).then(function (yes) {
         if (destroyed || s.ended) return;
-        resume();
-        if (yes) finish("stop");
+        if (yes) { resume(); finish("stop"); }
+        else if (s.phase !== "tip") resume();
       });
     }
 
